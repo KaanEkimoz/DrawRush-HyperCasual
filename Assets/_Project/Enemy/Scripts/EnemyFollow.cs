@@ -131,9 +131,9 @@ namespace DrawRush.Enemy
         [Tooltip("Seconds a lunge lasts.")]
         [SerializeField] private float lungeTime = 0.44f;
         [Tooltip("Seconds it stands after landing.")]
-        [SerializeField] private float lungeRest = 0.75f;
+        [SerializeField] private float lungeRest = 1.25f;
         [Tooltip("How far one lunge goes (m), at speed 1.")]
-        [SerializeField] private float lungeDistance = 3.24f;
+        [SerializeField] private float lungeDistance = 2.9f;
         [Tooltip("How far past the player a lunge may carry it (m), so a late dodge still works.")]
         [SerializeField] private float lungeOvershoot = 0.5f;
         [Tooltip("The wind-up sound plays only for a player closer than this (m).")]
@@ -178,6 +178,7 @@ namespace DrawRush.Enemy
         private DashPhase _dash;
         private float _dashTimer;
         private Vector3 _lungeFrom, _lungeTo;
+        private Vector3 _lungeAim;   // locked part-way through the wind-up
         private HopAnimator _hop;   // the shown look's hop animator, for the lunge pose
         private float _lastWhine = float.NegativeInfinity;
 
@@ -346,6 +347,7 @@ namespace DrawRush.Enemy
                     if (_dashTimer > 0f) return true;
                     _dash = DashPhase.WindUp;
                     _dashTimer = lungeWindUp;
+                    _lungeAim = toPlayer.sqrMagnitude > 0.001f ? toPlayer.normalized : transform.forward;
                     // A whine every lunge would drone; one every few seconds still warns.
                     if (toPlayer.sqrMagnitude < lungeSoundRange * lungeSoundRange && Time.time - _lastWhine > 2.5f)
                     {
@@ -358,13 +360,17 @@ namespace DrawRush.Enemy
                 {
                     float k = 1f - Mathf.Clamp01(_dashTimer / Mathf.Max(0.01f, lungeWindUp));
                     Pose(-22f * k, 1f - 0.25f * k);   // rears back and crouches
-                    Face(toPlayer, 14f);
+                    // Aim locks for the last part of the wind-up, so a sidestep during the flash works
+                    // (Kaan, 2026-11-29: the pushpin was still too strong).
+                    if (k < 0.65f && toPlayer.sqrMagnitude > 0.001f) _lungeAim = toPlayer.normalized;
+                    Face(k < 0.65f ? toPlayer : _lungeAim, 14f);
                     SetColor(Mathf.Repeat(_dashTimer * 12f, 1f) < 0.5f ? windUpColor : (_tierColor ?? fastColor));
                     if (_dashTimer > 0f) return true;
 
-                    float reach = lungeDistance * Mathf.Clamp(speedMultiplier * globalSpeed * _pressure, 0.6f, 1.6f);
+                    float reach = lungeDistance * Mathf.Clamp(speedMultiplier * globalSpeed * _pressure, 0.6f, 1.25f);
                     float dist = Mathf.Min(reach, toPlayer.magnitude + lungeOvershoot);
-                    Vector3 dir = toPlayer.sqrMagnitude > 0.001f ? toPlayer.normalized : transform.forward;
+                    // Leaps where it locked its aim, not where the player is now: a late sidestep dodges it.
+                    Vector3 dir = _lungeAim.sqrMagnitude > 0.001f ? _lungeAim : transform.forward;
                     _lungeFrom = transform.position;
                     _lungeTo = _lungeFrom + dir * dist;
                     _dash = DashPhase.Lunge;

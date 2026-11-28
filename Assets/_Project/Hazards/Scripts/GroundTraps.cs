@@ -121,6 +121,7 @@ namespace DrawRush.Hazards
             public bool Retired;
             public float Sink;         // 0-1 of the way down, once retired
             public int Phase = -1;     // spikes: 0 down, 1 coming, 2 up (sounds fire on a change)
+            public List<SpriteRenderer> Holes;   // spikes: the holes, which flash red as the warning
         }
 
         /// <summary>The trap kind for a campaign kind (the schedule lives in <see cref="Campaign"/>).</summary>
@@ -269,6 +270,7 @@ namespace DrawRush.Hazards
         private Trap BuildSpikes(DrawEdge edge, Vector3 at, Transform parent)
         {
             Trap trap = NewTrap(Kind.Spikes, edge, at, parent, out GameObject root, out _);
+            trap.Holes = new List<SpriteRenderer>();
             var spikes = new GameObject("Spikes").transform;
             spikes.SetParent(root.transform, false);
             // A centre spike and two rings around it, each with the hole it comes out of.
@@ -294,6 +296,7 @@ namespace DrawRush.Hazards
                 hole.transform.localPosition = new Vector3(s.x, 0.035f, s.y);
                 hole.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 hole.transform.localScale = Vector3.one * HoleSize;
+                trap.Holes.Add(hole);
             }
             // They grow out of the holes (height scales from the ground up), never sit below it:
             // the paper does not hide what is under it.
@@ -506,7 +509,7 @@ namespace DrawRush.Hazards
 
         private void UpdateSpikes(Trap t, Vector3 hero)
         {
-            // The last 0.7 s under the paper is the "coming" phase (no visible tell; sound logic).
+            // The last 0.7 s under the paper is the "coming" phase: the tips peek out as a warning.
             float warnSeconds = Mathf.Min(0.7f, hiddenSeconds * 0.5f);
             float downSeconds = hiddenSeconds - warnSeconds;
             float cycle = hiddenSeconds + activeSeconds;
@@ -527,13 +530,19 @@ namespace DrawRush.Hazards
                     float k = Mathf.Clamp01(c / moveSeconds);
                     rise = 1f - k * k;   // sinking back in at the start, slow then quick
                 }
-                else if (c < downSeconds + warnSeconds) rise = 0f;   // still down, no tell
+                else if (c < downSeconds + warnSeconds)
+                {
+                    // The tell: the tips peek out and rattle, a little higher each moment, so the
+                    // player can read when they will pop (Kaan, 2026-11-29: they came with no warning).
+                    float w = (c - downSeconds) / warnSeconds;
+                    rise = (0.06f + 0.1f * w) * (0.75f + 0.25f * Mathf.Sin(c * 60f));
+                }
                 else
                 {
                     // Out with a small overshoot, so the pop reads.
                     float k = Mathf.Clamp01((c - downSeconds - warnSeconds) / moveSeconds);
                     rise = 1f + Mathf.Sin(k * Mathf.PI) * 0.15f * k - (1f - k) * (1f - k);
-                    rise = Mathf.Max(0f, rise);
+                    rise = Mathf.Max(0.16f * (1f - k), rise);   // grows from the peeking tips, no flicker
                 }
             }
             t.Moving.localScale = new Vector3(1f, Mathf.Max(0.001f, rise), 1f);
@@ -545,6 +554,7 @@ namespace DrawRush.Hazards
             }
             bool show = rise > 0.01f;
             if (t.Moving.gameObject.activeSelf != show) t.Moving.gameObject.SetActive(show);
+            TintHoles(t, phase == 1 && !t.Retired ? (Mathf.Repeat(t.Clock * 6f, 1f) < 0.5f ? 1f : 0.45f) : 0f);
 
             bool up = rise > 0.5f && !t.Retired;
             if (up && t.Blocker == 0) t.Blocker = PaintBlockers.Add(t.At, radius);
@@ -553,6 +563,17 @@ namespace DrawRush.Hazards
         }
 
         private static float Rise(Trap t) => Mathf.Clamp01(t.Moving.localScale.y);
+
+        private static readonly Color HoleWarnColor = new Color(0.93f, 0.2f, 0.2f, 0.95f);
+
+        // 0 = plain hole, 1 = full warning red. Only writes when it changes.
+        private static void TintHoles(Trap t, float warn)
+        {
+            if (t.Holes == null) return;
+            Color c = Color.Lerp(HoleColor, HoleWarnColor, warn);
+            if (t.Holes.Count > 0 && t.Holes[0].color == c) return;
+            foreach (SpriteRenderer h in t.Holes) if (h != null) h.color = c;
+        }
 
         private const float HoleSize = 0.19f;
         private static readonly Color HoleColor = new Color(0.16f, 0.17f, 0.22f, 0.8f);
