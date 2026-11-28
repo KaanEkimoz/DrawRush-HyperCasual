@@ -126,12 +126,14 @@ namespace DrawRush.Localization
             ["Rare"] = new[] { "Nadir", "Raro" },
             ["Epic"] = new[] { "Epik", "Épico" },
             ["Legendary"] = new[] { "Efsanevi", "Legendario" },
-            ["Own {0} more {1} to open"] = new[] { "Açmak için {0} {1} daha al", "Consigue {0} {1} más para abrir" },
+            ["Opens at level {0}"] = new[] { "{0}. levelde açılır", "Se abre en el nivel {0}" },
             ["NEW SKIN!"] = new[] { "YENİ KOSTÜM!", "¡NUEVO SKIN!" },
-            ["Tap to continue"] = new[] { "Devam etmek için dokun", "Toca para continuar" },
+            ["LEGENDARY!"] = new[] { "EFSANEVİ!", "¡LEGENDARIO!" },
             ["Having a hard time?"] = new[] { "Zorlanıyor musun?", "¿Te cuesta?" },
             ["Get stronger: {0}"] = new[] { "Güçlen: {0}", "Hazte más fuerte: {0}" },
             ["Upgraded!"] = new[] { "Güçlendin!", "¡Mejorado!" },
+            ["{0} for this level"] = new[] { "Bu level için {0}", "{0} para este nivel" },
+            ["Ad"] = new[] { "Reklam", "Anuncio" },
             ["Good luck on the next try"] = new[] { "Sonraki denemede bol şans", "Suerte en el próximo intento" },
 
             // ---------- ads, level, scene labels ----------

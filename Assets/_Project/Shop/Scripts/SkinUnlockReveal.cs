@@ -17,12 +17,16 @@ namespace DrawRush.Shop
     /// </summary>
     public sealed class SkinUnlockReveal : MonoBehaviour, IPointerClickHandler
     {
-        private const float CloseAfter = 0.7f, FadeOut = 0.2f;
+        private const float FadeOut = 0.2f;
+        private float _closeAfter = 0.7f;
+        private bool _silhouetteFirst;
+        private Color _figureColor = Color.white;
+        private RectTransform _useBtn;
 
         private CanvasGroup _group;
         private RectTransform _rays, _figure, _title, _name;
         private Image _raysImg, _glow, _figureImg, _flash, _ribbon;
-        private TMP_Text _titleText, _nameText, _ribbonText, _tapText;
+        private TMP_Text _titleText, _nameText, _ribbonText;
         private Sprite _fallback;
         private readonly List<Bit> _confetti = new();
         private float _t = -1f, _closingAt = -1f;
@@ -37,8 +41,11 @@ namespace DrawRush.Shop
 
         public static SkinUnlockReveal Create(Transform canvas, TMP_FontAsset font, Sprite fallback)
         {
-            var root = NewRect("SkinUnlockReveal", canvas, typeof(Image), typeof(CanvasGroup));
+            var root = NewRect("SkinUnlockReveal", canvas, typeof(Image), typeof(CanvasGroup), typeof(Canvas), typeof(GraphicRaycaster));
             Stretch(root);
+            // Its own layer above every other panel (the shop's Close button sat on top before).
+            var layer = root.GetComponent<Canvas>();
+            layer.overrideSorting = true; layer.sortingOrder = 500;
             var dim = root.GetComponent<Image>();
             dim.color = new Color(0.04f, 0.05f, 0.12f, 0.95f);   // also catches the taps
             var r = root.gameObject.AddComponent<SkinUnlockReveal>();
@@ -84,11 +91,16 @@ namespace DrawRush.Shop
             r._ribbonText = Label(rib, font, 42f, Color.white);
             r._ribbonText.characterSpacing = 6f;
 
-            var tap = NewRect("Tap", root);
-            tap.sizeDelta = new Vector2(900f, 80f);
-            tap.anchoredPosition = new Vector2(0f, -620f);
-            r._tapText = Label(tap, font, 44f, new Color(1f, 1f, 1f, 0.7f));
-            r._tapText.text = Loc.T("Tap to continue");
+            // USE: the skin is already worn; this just closes, but says what it does.
+            r._useBtn = NewRect("Use", root, typeof(Image), typeof(Button));
+            r._useBtn.sizeDelta = new Vector2(440f, 130f);
+            r._useBtn.anchoredPosition = new Vector2(0f, -580f);
+            RoundedSprite.Apply(r._useBtn.GetComponent<Image>(), new Color(0.25f, 0.8f, 0.4f, 1f), 1.4f);
+            r._useBtn.gameObject.AddComponent<ButtonJuice>();
+            r._useBtn.GetComponent<Button>().onClick.AddListener(r.Close);
+            var useText = Label(r._useBtn, font, 60f, Color.white);
+            useText.text = Loc.T("USE");
+
 
             var flash = NewRect("Flash", root, typeof(Image));
             Stretch(flash);
@@ -112,14 +124,21 @@ namespace DrawRush.Shop
         {
             Color rc = SkinTiers.ColorOf(item.rarity);
             _figureImg.sprite = item.preview != null ? item.preview : _fallback;
-            _figureImg.color = item.preview != null ? Color.white : item.color;
-            _raysImg.color = new Color(rc.r, rc.g, rc.b, 0.55f);
+            _figureColor = item.preview != null ? Color.white : item.color;
+            _figureImg.color = _figureColor;
+            // Bigger the rarer: a common skin is a quick pop, a legendary one a show.
+            _silhouetteFirst = item.rarity >= SkinRarity.Epic;
+            _closeAfter = item.rarity == SkinRarity.Common ? 0.5f : 0.7f;
+            float rays = item.rarity switch { SkinRarity.Legendary => 0.8f, SkinRarity.Epic => 0.65f, SkinRarity.Rare => 0.5f, _ => 0.3f };
+            _raysImg.color = new Color(rc.r, rc.g, rc.b, rays);
+            _titleText.color = item.rarity == SkinRarity.Legendary ? new Color(1f, 0.72f, 0.12f) : new Color(1f, 0.85f, 0.2f);
+            _titleText.text = Loc.T(item.rarity == SkinRarity.Legendary ? "LEGENDARY!" : "NEW SKIN!");
             _glow.color = new Color(rc.r, rc.g, rc.b, 0.75f);
             _nameText.text = Loc.T(item.displayName);
             _ribbon.color = rc;
             _ribbonText.text = Loc.T(SkinTiers.NameOf(item.rarity)).ToUpperInvariant();
             _ribbonText.color = item.rarity == SkinRarity.Legendary ? new Color(0.3f, 0.15f, 0f) : Color.white;
-            int count = item.rarity switch { SkinRarity.Legendary => 56, SkinRarity.Epic => 46, SkinRarity.Rare => 38, _ => 30 };
+            int count = item.rarity switch { SkinRarity.Legendary => 56, SkinRarity.Epic => 44, SkinRarity.Rare => 30, _ => 0 };
             for (int i = 0; i < _confetti.Count; i++)
             {
                 Bit b = _confetti[i];
@@ -140,9 +159,12 @@ namespace DrawRush.Shop
             Tick(0f);
         }
 
-        public void OnPointerClick(PointerEventData eventData)
+        public void OnPointerClick(PointerEventData eventData) => Close();
+
+        // Taps are ignored for the first moment so a double-tap on Buy doesn't skip the show.
+        private void Close()
         {
-            if (_t >= CloseAfter && _closingAt < 0f) _closingAt = _t;
+            if (_t >= _closeAfter && _closingAt < 0f) _closingAt = _t;
         }
 
         private void Update()
@@ -177,9 +199,13 @@ namespace DrawRush.Shop
             _figure.localScale = Vector3.one * pop;
             _figure.localRotation = Quaternion.Euler(0f, 0f, (1f - Mathf.Clamp01((t - 0.12f) / 0.5f)) * -18f);
             _figure.anchoredPosition = new Vector2(0f, 80f + 14f * Mathf.Sin(t * 2.2f) * Mathf.Clamp01(t - 0.8f));
+            // Epic and legendary arrive as a silhouette, then light up.
+            float lit = _silhouetteFirst ? Mathf.Clamp01((t - 0.35f) / 0.4f) : 1f;
+            _figureImg.color = Color.Lerp(new Color(0.05f, 0.05f, 0.1f, 1f), _figureColor, lit);
 
             // Flash on the pop.
-            float f = t < 0.14f ? 0f : 1f - Mathf.Clamp01((t - 0.14f) / 0.3f);
+            float flashAt = _silhouetteFirst ? 0.6f : 0.14f;   // rare ones flash when they light up
+            float f = t < flashAt ? 0f : 1f - Mathf.Clamp01((t - flashAt) / 0.3f);
             _flash.color = new Color(1f, 1f, 1f, 0.75f * f);
             if (dt > 0f && t - dt < 0.14f && t >= 0.14f) Haptics.Medium();
 
@@ -190,7 +216,7 @@ namespace DrawRush.Shop
             _nameText.alpha = name;
             _name.anchoredPosition = new Vector2(0f, -330f - 40f * (1f - name));
             _ribbon.rectTransform.localScale = Vector3.one * EaseOutBack(Mathf.Clamp01((t - 0.55f) / 0.3f));
-            _tapText.alpha = t < CloseAfter ? 0f : 0.45f + 0.35f * Mathf.Sin((t - CloseAfter) * 4f);
+            _useBtn.localScale = Vector3.one * EaseOutBack(Mathf.Clamp01((t - _closeAfter + 0.15f) / 0.3f));
 
             // Confetti from the centre, falling and fading.
             foreach (Bit b in _confetti)

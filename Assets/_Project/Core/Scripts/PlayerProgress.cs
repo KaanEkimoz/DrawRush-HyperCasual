@@ -112,7 +112,7 @@ namespace DrawRush.Core
                 TutorialCompletedKey, CoinsKey, LastLevelIndexKey, LevelsPlayedKey, WonLevelKey, LevelBagKey,
                 LastLevelEnemiesKey, OwnedCosmeticsKey, EquippedCosmeticKey,
                 "Skill_Dash", "DashHintShown", "DashPracticePending", "PetLevel", "BuddyLevel",
-                "DrawRush.TrapTest", "DrawRush.TrapTest.LastLevel", "JoystickFixed", "LossStreak",
+                "DrawRush.TrapTest", "DrawRush.TrapTest.LastLevel", "JoystickFixed", "LossStreak", "LossStreakLevel", "LossOfferLevel",
             };
             foreach (string k in keys) PlayerPrefs.DeleteKey(k);
             for (int i = 0; i < 512; i++) PlayerPrefs.DeleteKey(StarsKeyPrefix + i);

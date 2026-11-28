@@ -55,9 +55,9 @@ namespace DrawRush.Shop
     }
 
     /// <summary>
-    /// Shop tiers (Kaan, 2026-11-29: not strictly one by one; rare and legendary skins should feel
-    /// special). Inside an open tier any skin can be bought in any order. A tier opens once the
-    /// player owns <see cref="Need"/> skins of the tier below it (the free default counts).
+    /// Shop tiers. Inside an open tier any skin can be bought in any order; a tier opens by
+    /// playing, not by spending (Fable review, 2026-11-29): Common and Rare from the start, Epic at
+    /// level 15, Legendary at level 30. Rarity also sets the price band and the unlock reveal.
     /// </summary>
     public static class SkinTiers
     {
@@ -78,29 +78,14 @@ namespace DrawRush.Shop
             _ => "Common",
         };
 
-        public static int CountIn(CosmeticLibrary lib, SkinRarity r)
+        /// <summary>The level number (HUD "Level N") at which <paramref name="r"/> opens.</summary>
+        public static int UnlockLevel(SkinRarity r) => r switch
         {
-            int n = 0;
-            for (int i = 0; i < lib.Count; i++) if (lib.Get(i) is { } it && it.rarity == r) n++;
-            return n;
-        }
+            SkinRarity.Epic => 15,
+            SkinRarity.Legendary => 30,
+            _ => 0,
+        };
 
-        public static int OwnedIn(CosmeticLibrary lib, SkinRarity r)
-        {
-            int n = 0;
-            for (int i = 0; i < lib.Count; i++)
-                if (lib.Get(i) is { } it && it.rarity == r && PlayerProgress.IsCosmeticOwned(it.id, lib.DefaultId)) n++;
-            return n;
-        }
-
-        /// <summary>Skins of the tier below that must be owned before <paramref name="r"/> opens.</summary>
-        public static int Need(CosmeticLibrary lib, SkinRarity r) =>
-            r == SkinRarity.Common ? 0 : Mathf.Min(2, CountIn(lib, r - 1));
-
-        public static bool IsOpen(CosmeticLibrary lib, SkinRarity r)
-        {
-            if (r == SkinRarity.Common) return true;
-            return IsOpen(lib, r - 1) && OwnedIn(lib, r - 1) >= Need(lib, r);
-        }
+        public static bool IsOpen(SkinRarity r) => PlayerProgress.LevelsPlayed >= UnlockLevel(r);
     }
 }

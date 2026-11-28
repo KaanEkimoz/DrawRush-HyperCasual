@@ -190,7 +190,7 @@ namespace DrawRush.Core
             if (state != null) state.Reset();
             if (playerHealth != null)
             {
-                playerHealth.BonusMax = StatUpgrades.BonusHealth;
+                playerHealth.BonusMax = StatUpgrades.BonusHealth + StatUpgrades.TakeTrialHealth();
                 playerHealth.ResetToStarting();
             }
 

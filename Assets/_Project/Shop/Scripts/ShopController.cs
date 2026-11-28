@@ -13,8 +13,8 @@ namespace DrawRush.Shop
     /// The coin shop's skin showroom, at the top of the shop panel. Like unlocking cars in a racing
     /// game: one skin stands in the middle, its neighbours peek in from the sides, and a swipe (or
     /// the arrows) rolls the line. Skins are grouped by rarity (Common, Rare, Epic, Legendary, see
-    /// <see cref="SkinTiers"/>): any skin of an open tier can be bought; a closed tier stays dark
-    /// until enough skins of the tier below are owned. Buying plays a <see cref="SkinUnlockReveal"/>.
+    /// <see cref="SkinTiers"/>): any skin of an open tier can be bought; a closed tier shows its
+    /// skins dimmed with the level that opens it. Buying plays a <see cref="SkinUnlockReveal"/>.
     /// The button under the card buys, equips or says what is needed.
     ///
     /// Opening pauses the game (<see cref="MenuPause"/>) and restores it on close, so the shop is
@@ -228,17 +228,10 @@ namespace DrawRush.Shop
         private bool Owned(int i) => PlayerProgress.IsCosmeticOwned(_cards[i].Item.id, DefaultId);
 
         /// <summary>Its rarity tier is open (see <see cref="SkinTiers"/>).</summary>
-        private bool InReach(int i) => SkinTiers.IsOpen(library, _cards[i].Item.rarity);
+        private bool InReach(int i) => SkinTiers.IsOpen(_cards[i].Item.rarity);
 
-        // "Own 2 Rare skins" for a closed tier.
-        private string NeedText(SkinRarity r)
-        {
-            SkinRarity below = r;
-            while (below > SkinRarity.Common && !SkinTiers.IsOpen(library, below)) below--;
-            SkinRarity closed = below + 1;   // the first closed tier on the way to r
-            int left = SkinTiers.Need(library, closed) - SkinTiers.OwnedIn(library, below);
-            return Loc.F("Own {0} more {1} to open", Mathf.Max(1, left), Loc.T(SkinTiers.NameOf(below)));
-        }
+        // "Opens at level 15" for a closed tier.
+        private static string NeedText(SkinRarity r) => Loc.F("Opens at level {0}", SkinTiers.UnlockLevel(r));
 
         private int IndexOf(string id)
         {
@@ -452,7 +445,7 @@ namespace DrawRush.Shop
                 // Out of reach: a dark silhouette, like a covered car.
                 c.Preview.color = owned || reach
                     ? (c.Item.preview != null ? Color.white : c.Item.color)
-                    : new Color(0.08f, 0.08f, 0.14f, 0.92f);
+                    : new Color(0.42f, 0.42f, 0.5f, 1f);   // dimmed, but you can see what it is
                 c.Glow.enabled = owned || reach;
                 c.Tag.text = worn ? Loc.T("EQUIPPED") : owned ? Loc.T("OWNED") : reach ? Loc.F("{0} coins", c.Item.price) : NeedText(c.Item.rarity);
                 c.Tag.fontSize = owned || reach || worn ? 40f : 30f;

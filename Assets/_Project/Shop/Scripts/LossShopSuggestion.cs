@@ -9,14 +9,19 @@ using UnityEngine.UI;
 namespace DrawRush.Shop
 {
     /// <summary>
-    /// After two losses in a row (Kaan, 2026-11-29), the lose screen offers one upgrade the player
-    /// can afford right now, with a buy button: "Having a hard time? Get stronger". Health first,
-    /// then Speed, Dash, Draw Area. A win resets the streak. Added by <see cref="ShopController"/>.
+    /// After two losses on the same level (Kaan, 2026-11-29; tuned after the Fable review), the lose
+    /// screen offers one upgrade the player can afford, with a buy button: "Having a hard time? Get
+    /// stronger". Health first, then Speed, Dash, Draw Area. If none is affordable and an ad is
+    /// ready, it offers "+1 Health for this level" for a rewarded ad (and restarts with it).
+    /// Not before level 5, at most once per level. Added by <see cref="ShopController"/>.
     /// </summary>
     public sealed class LossShopSuggestion : MonoBehaviour
     {
         private const string StreakKey = "LossStreak";
+        private const string StreakLevelKey = "LossStreakLevel";     // level number the streak is on
+        private const string OfferedLevelKey = "LossOfferLevel";      // level number last offered on
         private const int LossesBeforeOffer = 2;
+        private const int FirstLevel = 5;
         private static readonly Vector2 CardPos = new(0f, -620f);   // from the lose panel's centre: under the buttons
 
         private HudPanels _hud;
@@ -26,6 +31,9 @@ namespace DrawRush.Shop
         private Image _icon, _button, _coin;
         private TMP_Text _title, _line, _price;
         private System.Func<bool> _buy;
+        private bool _adOffer;
+        private DrawRush.Ads.AdManager _ads;
+        private GameManager _game;
         private float _hideAt = -1f, _shownAt;
 
         public static int Streak => PlayerPrefs.GetInt(StreakKey, 0);
@@ -38,6 +46,8 @@ namespace DrawRush.Shop
             bool winning = _hud.WinPanel != null && _hud.WinPanel.activeInHierarchy;
             if (losing && !_wasLosing) OnLose();
             if (winning && !_wasWinning) { PlayerPrefs.SetInt(StreakKey, 0); PlayerPrefs.Save(); }
+            if (_adOffer && _card != null && _card.gameObject.activeSelf && (_ads == null || !_ads.IsRewardedReady))
+                _card.gameObject.SetActive(false);   // the ad went away: don't offer what can't be shown
             if (!losing && _card != null && _card.gameObject.activeSelf) _card.gameObject.SetActive(false);
             _wasLosing = losing; _wasWinning = winning;
 
@@ -52,25 +62,56 @@ namespace DrawRush.Shop
 
         private void OnLose()
         {
-            int streak = Streak + 1;
+            int level = PlayerProgress.LevelsPlayed;
+            int streak = PlayerPrefs.GetInt(StreakLevelKey, -1) == level ? Streak + 1 : 1;
             PlayerPrefs.SetInt(StreakKey, streak);
+            PlayerPrefs.SetInt(StreakLevelKey, level);
             PlayerPrefs.Save();
-            if (streak < LossesBeforeOffer) return;
+            if (streak < LossesBeforeOffer || level < FirstLevel) return;
+            if (PlayerPrefs.GetInt(OfferedLevelKey, -1) == level) return;   // once per level
             if (_shop == null) _shop = FindFirstObjectByType<UpgradeShop>(FindObjectsInactive.Include);
-            if (_shop == null || !PickOffer(out string what, out Sprite icon, out Color accent, out int price, out _buy)) return;
+            if (_shop == null) return;
+            if (_ads == null) _ads = FindFirstObjectByType<DrawRush.Ads.AdManager>();
+            if (_game == null) _game = FindFirstObjectByType<GameManager>();
+
+            string what; Sprite icon; Color accent; int price;
+            _adOffer = false;
+            if (!PickOffer(out what, out icon, out accent, out price, out _buy))
+            {
+                // Nothing affordable: a one-level taste of Health for an ad.
+                if (_ads == null || !_ads.IsRewardedReady || _game == null) return;
+                _adOffer = true;
+                what = Loc.T("Health") + " +1";
+                icon = _shop.IconFor(PlayerStat.Health); accent = _shop.ColorFor(PlayerStat.Health);
+                _buy = null;
+            }
+            PlayerPrefs.SetInt(OfferedLevelKey, level);
+            PlayerPrefs.Save();
             if (_card == null) Build(_hud.LosePanel.transform);
             _title.text = Loc.T("Having a hard time?");
-            _line.text = Loc.F("Get stronger: {0}", what);
+            _line.text = _adOffer ? Loc.F("{0} for this level", what) : Loc.F("Get stronger: {0}", what);
             _icon.sprite = icon; _icon.color = icon != null ? Color.white : accent;
-            _button.color = new Color(0.25f, 0.8f, 0.4f, 1f);
-            _price.text = price.ToString();
-            _coin.enabled = true;
-            LayoutPrice();
+            if (_adOffer)
+            {
+                _button.color = new Color(1f, 0.75f, 0.1f, 1f);
+                _price.text = Loc.T("Ad");
+                _price.color = new Color(0.12f, 0.16f, 0.42f, 1f);
+                _coin.enabled = false;
+                _price.rectTransform.offsetMin = _price.rectTransform.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                _button.color = new Color(0.25f, 0.8f, 0.4f, 1f);
+                _price.text = price.ToString();
+                _price.color = Color.white;
+                _coin.enabled = true;
+                LayoutPrice();
+            }
             _hideAt = -1f;
             _shownAt = Time.unscaledTime;
             _card.SetAsLastSibling();
             _card.gameObject.SetActive(true);
-            DrawRush.Analytics.Telemetry.Record("loss_shop_offer", ("item", what), ("streak", streak));
+            DrawRush.Analytics.Telemetry.Record("loss_shop_offer", ("item", what), ("streak", streak), ("level", level), ("ad", _adOffer));
         }
 
         // The first upgrade the player can pay for now, in the order that helps a struggling run most.
@@ -107,6 +148,17 @@ namespace DrawRush.Shop
 
         private void OnBuy()
         {
+            if (_adOffer)
+            {
+                if (_ads == null || !_ads.IsRewardedReady || _game == null) return;
+                _ads.ShowRewarded("loss_trial_health", () =>
+                {
+                    StatUpgrades.TrialHealth = 1;   // read when the restarted level starts
+                    _card.gameObject.SetActive(false);
+                    _game.RestartLevel();
+                });
+                return;
+            }
             if (_buy == null || _hideAt > 0f) return;
             if (!_buy()) return;
             Haptics.Medium();
@@ -115,6 +167,7 @@ namespace DrawRush.Shop
             _line.text = Loc.T("Good luck on the next try");
             _button.color = new Color(1f, 0.78f, 0.25f, 1f);
             _price.text = "OK";
+            _price.color = Color.white;
             _coin.enabled = false;
             _price.rectTransform.offsetMin = _price.rectTransform.offsetMax = Vector2.zero;
             _shownAt = Time.unscaledTime;
@@ -147,7 +200,6 @@ namespace DrawRush.Shop
             _line.rectTransform.anchorMin = new Vector2(0f, 0.08f); _line.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             _line.rectTransform.offsetMin = new Vector2(205f, 0f); _line.rectTransform.offsetMax = new Vector2(-250f, 0f);
             _line.alignment = TextAlignmentOptions.Left;
-            _line.textWrappingMode = TextWrappingModes.Normal;
             _line.enableAutoSizing = true; _line.fontSizeMin = 26f; _line.fontSizeMax = 40f;
             _title.enableAutoSizing = true; _title.fontSizeMin = 30f; _title.fontSizeMax = 46f;
 

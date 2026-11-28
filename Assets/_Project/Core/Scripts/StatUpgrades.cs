@@ -61,6 +61,13 @@ namespace DrawRush.Core
 
         public static float SpeedMultiplier => 1f + Level(PlayerStat.Speed) * SpeedPerLevel;
         public static int BonusHealth => Level(PlayerStat.Health);
+
+        /// <summary>One extra hit for the next level only (the lose screen's rewarded-ad offer).
+        /// Not saved: it is read once when the next level starts.</summary>
+        public static int TrialHealth { get; set; }
+
+        /// <summary>The trial bonus, cleared as it is read.</summary>
+        public static int TakeTrialHealth() { int t = TrialHealth; TrialHealth = 0; return t; }
         public static float DrawAreaMultiplier => 1f + Level(PlayerStat.DrawArea) * DrawAreaPerLevel;
 
         /// <summary>What the current level gives, for the shop row.</summary>
