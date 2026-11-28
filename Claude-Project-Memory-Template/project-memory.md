@@ -5,6 +5,13 @@
 
 ---
 
+## 🛍️ 1.8.0 adayı — 29 Kas 2026 (`claude-dev-feat-controls`, push'lanmadı, sürüm alınmadı)
+- `12b55e83` Raptiye zayıfladı: nişan wind-up'ın %65'inde kilitlenir (geç yana kaçış kurtarır), dinlenme 1.25 sn, sıçrayış 2.9 m, hız ölçeği en çok 1.25x. **Oyunda hissi denenmedi.**
+- `12b55e83` Dikenler: çıkmadan 0.7 sn önce uçlar titreyerek görünür + delikler kırmızı yanıp söner (zamanlama doğruydu, uyarı yoktu). Tuzak test levelinde ekranda görüldü.
+- `eb6c7a9b` + `bd8ab171` Shop (Fable incelemesiyle): nadirlik (Common/Rare/Epic/Legendary), Epic level 15'te, Legendary level 30'da açılır; fiyatlar Rare 200/260, Epic 400/500, Legendary 900; kilitli skin karartılmış görünür. Satın alınca tam ekran açılış (kendi canvas'ı, KULLAN butonu, nadirliğe göre büyür). Aynı levelde 2 kayıp + level 5+ → kayıp ekranında alınabilir geliştirme önerisi, parası yoksa reklamla "bu level için +1 can" (`StatUpgrades.TrialHealth`). 124/124 test.
+- Fable'ın sonraya bıraktıkları: SKINS/UPGRADES sekmeleri, "sıradaki hedef" satırı, ölüm sebebine göre öneri, konseptlerden gerçek skinler, reklamla açılan skin, IAP.
+- Oynanış videosu (52 sn) YouTube'da public: https://youtube.com/shorts/WBSi6fP93FM ; dosya `~/Downloads/DrawRush-Portfolio/video/`. Kayıt `Recordings/gameplay.mp4` (eski: `gameplay_2026-07-16.mp4`), autoplay botu + ShowcaseDirector ile alındı.
+
 ## 🚀 1.7.0 (versionCode 14) REVIEW'DA — 20 Kas 2026, Play API ile gönderildi (`8b376466`, dal `claude-dev-feat-controls` push'lu, master'a merge edilmedi)
 - İçerik: EN/TR/ES dil, showroom mağaza (sıralı açılım), alınabilir geliştirme rozeti, Dash tutorial, kenar başına 2 altın, yeni ayarlar (3-2-1, Reset game, ToS linki), diken 2.5/2.5 sn, küçük fosforlu kalem + uçlarda 2x bekleme.
 - ⚠️ Diken/fosforlu ayarı Play modunda denenmeden yayına girdi.
