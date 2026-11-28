@@ -12,9 +12,10 @@ namespace DrawRush.Shop
     /// <summary>
     /// The coin shop's skin showroom, at the top of the shop panel. Like unlocking cars in a racing
     /// game: one skin stands in the middle, its neighbours peek in from the sides, and a swipe (or
-    /// the arrows) rolls the line. Skins unlock in order: the next one shows its price, the ones
-    /// after it stay dark until the one before them is bought. The button under the card buys,
-    /// equips or says what is needed.
+    /// the arrows) rolls the line. Skins are grouped by rarity (Common, Rare, Epic, Legendary, see
+    /// <see cref="SkinTiers"/>): any skin of an open tier can be bought; a closed tier stays dark
+    /// until enough skins of the tier below are owned. Buying plays a <see cref="SkinUnlockReveal"/>.
+    /// The button under the card buys, equips or says what is needed.
     ///
     /// Opening pauses the game (<see cref="MenuPause"/>) and restores it on close, so the shop is
     /// safe mid-level or during the countdown. Cards are built from the <see cref="CosmeticLibrary"/>
@@ -58,8 +59,9 @@ namespace DrawRush.Shop
             public RectTransform Root;
             public CanvasGroup Group;
             public Image Frame, Preview, Glow;
-            public Outline Ring;
-            public TMP_Text Name, Tag;
+            public Outline Ring, Border;
+            public TMP_Text Name, Tag, RibbonText;
+            public Image Ribbon;
         }
 
         private readonly List<Card> _cards = new();
@@ -72,6 +74,7 @@ namespace DrawRush.Shop
         private int _target;            // card the row is settling on
         private bool _dragging;
         private float _dragStartScroll, _dragStartX, _popUntil;
+        private SkinUnlockReveal _reveal;
 
         private void Awake()
         {
@@ -81,6 +84,7 @@ namespace DrawRush.Shop
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             if (panel != null) panel.SetActive(false);
             Build();
+            if (GetComponent<LossShopSuggestion>() == null) gameObject.AddComponent<LossShopSuggestion>();
         }
 
         private void OnEnable()
@@ -223,11 +227,17 @@ namespace DrawRush.Shop
 
         private bool Owned(int i) => PlayerProgress.IsCosmeticOwned(_cards[i].Item.id, DefaultId);
 
-        /// <summary>Skins unlock in order: every skin before this one must be owned.</summary>
-        private bool InReach(int i)
+        /// <summary>Its rarity tier is open (see <see cref="SkinTiers"/>).</summary>
+        private bool InReach(int i) => SkinTiers.IsOpen(library, _cards[i].Item.rarity);
+
+        // "Own 2 Rare skins" for a closed tier.
+        private string NeedText(SkinRarity r)
         {
-            for (int k = 0; k < i; k++) if (!Owned(k)) return false;
-            return true;
+            SkinRarity below = r;
+            while (below > SkinRarity.Common && !SkinTiers.IsOpen(library, below)) below--;
+            SkinRarity closed = below + 1;   // the first closed tier on the way to r
+            int left = SkinTiers.Need(library, closed) - SkinTiers.OwnedIn(library, below);
+            return Loc.F("Own {0} more {1} to open", Mathf.Max(1, left), Loc.T(SkinTiers.NameOf(below)));
         }
 
         private int IndexOf(string id)
@@ -249,15 +259,29 @@ namespace DrawRush.Shop
                 DrawRush.Analytics.Telemetry.Record(DrawRush.Analytics.Telemetry.Events.ShopPurchase, ("itemId", "skin_" + item.id), ("price", item.price), ("coinsLeft", PlayerProgress.Coins));
                 _popUntil = Time.unscaledTime + 0.35f;
                 Haptics.Medium();
+                PlayerProgress.EquipCosmetic(item.id);   // buying equips
+                Refresh();
+                ShowReveal(item);
+                return;
             }
-            PlayerProgress.EquipCosmetic(item.id);   // buying equips; an owned skin equips on tap
+            PlayerProgress.EquipCosmetic(item.id);   // an owned skin equips on tap
             Refresh();
         }
 
+        // The first skin still to buy in an open tier (the cheapest step forward).
         private int FirstLocked()
         {
+            for (int i = 0; i < _cards.Count; i++) if (!Owned(i) && InReach(i)) return i;
             for (int i = 0; i < _cards.Count; i++) if (!Owned(i)) return i;
             return _cards.Count - 1;
+        }
+
+        private void ShowReveal(CosmeticItem item)
+        {
+            var canvas = content.GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            if (_reveal == null) _reveal = SkinUnlockReveal.Create(canvas.rootCanvas.transform, _font, characterSprite);
+            _reveal.Play(item);
         }
 
         private void GoTo(int i) { _target = Mathf.Clamp(i, 0, _cards.Count - 1); Refresh(); }
@@ -291,11 +315,11 @@ namespace DrawRush.Shop
             _row.anchorMin = _row.anchorMax = new Vector2(0.5f, 1f);
             _row.anchoredPosition = new Vector2(0f, -cardSize.y * 0.5f - 10f);
 
-            for (int i = 0; i < library.Count; i++)
-            {
-                CosmeticItem item = library.Get(i);
-                if (item != null) _cards.Add(BuildCard(item));
-            }
+            // Grouped by rarity, cheapest first inside a tier.
+            var items = new List<CosmeticItem>();
+            for (int i = 0; i < library.Count; i++) if (library.Get(i) != null) items.Add(library.Get(i));
+            items.Sort((a, b) => a.rarity != b.rarity ? a.rarity.CompareTo(b.rarity) : a.price.CompareTo(b.price));
+            foreach (CosmeticItem item in items) _cards.Add(BuildCard(item));
 
             // Arrows.
             Arrow("Prev", -1);
@@ -350,8 +374,11 @@ namespace DrawRush.Shop
             root.sizeDelta = cardSize;
             var frame = root.GetComponent<Image>();
             RoundedSprite.Apply(frame, cardColor, 1.8f);
+            Color rc = SkinTiers.ColorOf(item.rarity);
+            var border = root.gameObject.AddComponent<Outline>();   // rarity colour, always on
+            border.effectColor = rc; border.effectDistance = new Vector2(4f, 4f);
             var ring = root.gameObject.AddComponent<Outline>();   // gold ring on the worn skin
-            ring.effectColor = equippedColor; ring.effectDistance = new Vector2(7f, 7f); ring.enabled = false;
+            ring.effectColor = equippedColor; ring.effectDistance = new Vector2(9f, 9f); ring.enabled = false;
 
             // A soft floor of the skin's colour behind the figure.
             var glow = Child(root, "Glow", typeof(Image));
@@ -362,7 +389,7 @@ namespace DrawRush.Shop
             glowImg.raycastTarget = false;
 
             var prev = Child(root, "Preview", typeof(Image));
-            prev.anchorMin = new Vector2(0.06f, 0.2f); prev.anchorMax = new Vector2(0.94f, 0.88f);
+            prev.anchorMin = new Vector2(0.06f, 0.2f); prev.anchorMax = new Vector2(0.94f, 0.82f);
             prev.offsetMin = prev.offsetMax = Vector2.zero;
             var img = prev.GetComponent<Image>();
             img.preserveAspect = true; img.raycastTarget = false;
@@ -370,7 +397,7 @@ namespace DrawRush.Shop
             else { img.sprite = characterSprite; img.color = item.color; }
 
             var name = Text(root, Loc.T(item.displayName), 50f, Color.white);
-            name.rectTransform.anchorMin = new Vector2(0f, 0.86f); name.rectTransform.anchorMax = Vector2.one;
+            name.rectTransform.anchorMin = new Vector2(0f, 0.8f); name.rectTransform.anchorMax = new Vector2(1f, 0.93f);
             name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
             name.fontStyle = FontStyles.Bold;
 
@@ -378,7 +405,20 @@ namespace DrawRush.Shop
             tag.rectTransform.anchorMin = Vector2.zero; tag.rectTransform.anchorMax = new Vector2(1f, 0.17f);
             tag.rectTransform.offsetMin = tag.rectTransform.offsetMax = Vector2.zero;
 
-            return new Card { Ring = ring, Item = item, Root = root, Group = root.GetComponent<CanvasGroup>(), Frame = frame, Preview = img, Glow = glowImg, Name = name, Tag = tag };
+            // Rarity ribbon, sitting on the card's top edge.
+            var rib = Child(root, "Rarity", typeof(Image));
+            rib.anchorMin = rib.anchorMax = new Vector2(0.5f, 1f);
+            rib.sizeDelta = new Vector2(250f, 54f);
+            rib.anchoredPosition = new Vector2(0f, 0f);
+            var ribImg = rib.GetComponent<Image>();
+            RoundedSprite.Apply(ribImg, rc, 3f);
+            ribImg.raycastTarget = false;
+            var ribText = Text(rib, Loc.T(SkinTiers.NameOf(item.rarity)).ToUpperInvariant(), 32f, item.rarity == SkinRarity.Legendary ? new Color(0.3f, 0.15f, 0f) : Color.white);
+            Stretch(ribText.rectTransform);
+            ribText.fontStyle = FontStyles.Bold;
+            ribText.characterSpacing = 4f;
+
+            return new Card { Ring = ring, Border = border, Ribbon = ribImg, RibbonText = ribText, Item = item, Root = root, Group = root.GetComponent<CanvasGroup>(), Frame = frame, Preview = img, Glow = glowImg, Name = name, Tag = tag };
         }
 
         private void Arrow(string name, int dir)
@@ -414,10 +454,15 @@ namespace DrawRush.Shop
                     ? (c.Item.preview != null ? Color.white : c.Item.color)
                     : new Color(0.08f, 0.08f, 0.14f, 0.92f);
                 c.Glow.enabled = owned || reach;
-                c.Tag.text = worn ? Loc.T("EQUIPPED") : owned ? Loc.T("OWNED") : reach ? Loc.F("{0} coins", c.Item.price) : Loc.F("LOCKED  ·  {0}", c.Item.price);
+                c.Tag.text = worn ? Loc.T("EQUIPPED") : owned ? Loc.T("OWNED") : reach ? Loc.F("{0} coins", c.Item.price) : NeedText(c.Item.rarity);
+                c.Tag.fontSize = owned || reach || worn ? 40f : 30f;
+                c.Ribbon.color = owned || reach ? SkinTiers.ColorOf(c.Item.rarity) : new Color(0.35f, 0.36f, 0.45f, 1f);
                 c.Tag.color = worn ? equippedColor : owned ? new Color(1f, 1f, 1f, 0.7f) : lockedText;
                 if (i < _dots.Count)
-                    _dots[i].color = i == _target ? Color.white : owned ? new Color(1f, 1f, 1f, 0.5f) : new Color(1f, 1f, 1f, 0.18f);
+                {
+                    Color rc = SkinTiers.ColorOf(c.Item.rarity);
+                    _dots[i].color = i == _target ? Color.white : new Color(rc.r, rc.g, rc.b, owned ? 0.85f : 0.3f);
+                }
             }
 
             Card t = _cards[_target];
@@ -429,7 +474,7 @@ namespace DrawRush.Shop
             else if (!tReach)
             {
                 SetAction(Loc.T("LOCKED"), cantColor, Color.white);
-                _hint.text = Loc.F("Unlock {0} first", Loc.T(_cards[FirstLocked()].Item.displayName));
+                _hint.text = NeedText(t.Item.rarity);
             }
             else
             {
@@ -483,6 +528,14 @@ namespace DrawRush.Shop
                 c.Root.localScale = Vector3.one * s;
                 c.Group.alpha = Mathf.Clamp01(1.6f - ad * 0.75f);
                 c.Root.gameObject.SetActive(ad < 2.2f);
+                // Legendary breathes a golden glow so it reads as the prize.
+                if (c.Item.rarity == SkinRarity.Legendary && c.Glow.enabled)
+                {
+                    float g = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
+                    Color rc = SkinTiers.ColorOf(SkinRarity.Legendary);
+                    c.Glow.color = new Color(rc.r, rc.g, rc.b, 0.25f + 0.3f * g);
+                    c.Border.effectDistance = Vector2.one * (4f + 3f * g);
+                }
             }
             // Nearest card on top.
             int front = Mathf.Clamp(Mathf.RoundToInt(_scroll), 0, _cards.Count - 1);

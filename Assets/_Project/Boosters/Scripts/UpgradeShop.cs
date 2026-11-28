@@ -102,6 +102,16 @@ namespace DrawRush.Boosters
             AddRow(title, accent, icon, () => StatUpgrades.Describe(stat), () => StatUpgrades.Level(stat),
                 StatUpgrades.MaxLevel(stat), () => StatUpgrades.NextPrice(stat), () => StatUpgrades.TryUpgrade(stat));
 
+        // ---------- for the lose-screen offer (LossShopSuggestion) ----------
+        public TMP_FontAsset Font => font;
+        public Sprite CoinIcon => coinIcon;
+        public Sprite IconFor(PlayerStat s) => s switch { PlayerStat.Speed => speedIcon, PlayerStat.Health => healthIcon, _ => drawAreaIcon };
+        public Color ColorFor(PlayerStat s) => s switch { PlayerStat.Speed => speedColor, PlayerStat.Health => healthColor, _ => drawAreaColor };
+        public Sprite DashIcon => dashIcon;
+        public Color DashColor => dashColor;
+        /// <summary>Buys the next Dash level the same way the shop row does (first one teaches it).</summary>
+        public bool BuyDashLevel() => BuyDash();
+
         // The first Dash purchase also teaches it.
         private bool BuyDash()
         {
