@@ -30,6 +30,11 @@ public static class LevelAutoplay
     private const int EnemyCampaignLevel = 26;
 
     private static bool _withEnemies;
+
+    /// <summary>For recording footage: the bot takes hits like a player (default: invulnerable).</summary>
+    public static bool TakeHits;
+    /// <summary>For recording footage: enemies per level with enemies on (-1 = every one the level has).</summary>
+    public static int EnemyBudget = -1;
     private static int _savedPlayed;
     private static PlayerCombat _combat;
 
@@ -80,7 +85,7 @@ public static class LevelAutoplay
         _levels.ActivateLevel(index);
         _level = _levels.GetLevel(index);
         _network = _level.GetComponentInChildren<EdgeNetwork>();
-        if (_withEnemies) LevelDifficulty.ApplyEnemyBudget(_level, LevelDifficulty.AvailableEnemies(_level));
+        if (_withEnemies) LevelDifficulty.ApplyEnemyBudget(_level, EnemyBudget >= 0 ? EnemyBudget : LevelDifficulty.AvailableEnemies(_level));
         else
             foreach (EnemyFollow enemy in _level.GetComponentsInChildren<EnemyFollow>(true))
                 enemy.gameObject.SetActive(false);
@@ -99,7 +104,7 @@ public static class LevelAutoplay
     {
         if (!EditorApplication.isPlaying || _network == null) { Stop(); return; }
         Time.timeScale = 1f;   // skip the 3-2-1 countdown
-        if (_withEnemies && _combat != null) InvulnerableField.SetValue(_combat, Time.time + 1f);
+        if (_withEnemies && !TakeHits && _combat != null) InvulnerableField.SetValue(_combat, Time.time + 1f);
 
         IReadOnlyList<DrawEdge> edges = _network.Edges;
         int done = 0;
