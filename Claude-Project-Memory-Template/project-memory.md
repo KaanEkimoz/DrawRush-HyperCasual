@@ -5,7 +5,10 @@
 
 ---
 
-## 🛍️ 1.8.0 adayı — 29 Kas 2026 (`claude-dev-feat-controls`, push'lanmadı, sürüm alınmadı)
+## 🚀 1.8.0 (versionCode 15) REVIEW'DA — 29 Kas 2026, Play API ile production'a gönderildi (`3c47eb31`, dal `claude-dev-feat-controls` push'lu, master'a merge edilmedi)
+- AAB 79.6 MB, imza O=Ekimoz Games, manifest 1.8.0/15 temiz (supports-gl-texture yok). Notlar `PlayStore/release_notes_1.8.0.md` (en-US, tr-TR, es-ES, es-419).
+- ⚠️ Raptiye ve diken değişiklikleri yalnız botla test edildi, elle oynanmadı. iOS hâlâ 1.6.0.
+- İçerik:
 - `12b55e83` Raptiye zayıfladı: nişan wind-up'ın %65'inde kilitlenir (geç yana kaçış kurtarır), dinlenme 1.25 sn, sıçrayış 2.9 m, hız ölçeği en çok 1.25x. **Oyunda hissi denenmedi.**
 - `12b55e83` Dikenler: çıkmadan 0.7 sn önce uçlar titreyerek görünür + delikler kırmızı yanıp söner (zamanlama doğruydu, uyarı yoktu). Tuzak test levelinde ekranda görüldü.
 - `eb6c7a9b` + `bd8ab171` Shop (Fable incelemesiyle): nadirlik (Common/Rare/Epic/Legendary), Epic level 15'te, Legendary level 30'da açılır; fiyatlar Rare 200/260, Epic 400/500, Legendary 900; kilitli skin karartılmış görünür. Satın alınca tam ekran açılış (kendi canvas'ı, KULLAN butonu, nadirliğe göre büyür). Aynı levelde 2 kayıp + level 5+ → kayıp ekranında alınabilir geliştirme önerisi, parası yoksa reklamla "bu level için +1 can" (`StatUpgrades.TrialHealth`). 124/124 test.
