@@ -5,6 +5,11 @@
 
 ---
 
+## 🚀 1.9.0 (versionCode 16) REVIEW'DA — 2 Ara 2026, Play API ile production'a gönderildi (dal `claude-dev-feat-controls`, `24a7ceee` + sürüm commit'i)
+- İçerik: kendi gövdesi olan 5 skin (Meshy image-to-3D + rig, paket 1): Basmalı Kalem 320 / Uçlu Kalem 360 (Rare), Tüy Kalem 650 / Bambu Fırça 720 (Epic), Altın Uç 1200 (Legendary). Dosyalar `Art/Doodle3D/skinsshape/shape_*`.
+- Kod: `CosmeticItem.heroModel/heroMesh/heroScale`; `PlayerSkin` Model altındaki iskeleti değiştirip aynı renderer'a yeni mesh verir, göz quad'ı gizlenir (gözler dokuda). `SkinBodyBaker` (menü DrawRush/Skins/Bake rigid skin bodies): limb tüpü içinde ve lacivert kumaş rengindeki noktalar dışında her şey Hips'e → gövde/uç sabit. Paket 2-4 için aynı akış: FBX + albedo `shape_<ad>/` klasörüne, bake, kataloğa ekle.
+- Play modunda 5 skin ekran görüntüsüyle doğrulandı (yerinde koşu). Bacak-gövde birleşiminde koşuda hafif gerilme var (varsayılan kalemde de var). Cihazda denenmedi; Kaan test edecek. AAB 86.8 MB, 124/124 test. Build `BuildPipeline` delayCall ile tetiklenmedi (Unity arka planda) → doğrudan execute_code ile çalıştırıldı.
+
 ## 🚀 1.8.0 (versionCode 15) REVIEW'DA — 29 Kas 2026, Play API ile production'a gönderildi (`3c47eb31`, dal `claude-dev-feat-controls` push'lu, master'a merge edilmedi)
 - AAB 79.6 MB, imza O=Ekimoz Games, manifest 1.8.0/15 temiz (supports-gl-texture yok). Notlar `PlayStore/release_notes_1.8.0.md` (en-US, tr-TR, es-ES, es-419).
 - ⚠️ Raptiye ve diken değişiklikleri yalnız botla test edildi, elle oynanmadı. iOS hâlâ 1.6.0.
@@ -743,3 +748,6 @@ Kaan ile interaktif polish oturumu. Hepsi master'a `--no-ff` merge + push (her c
 - Kısa kalem hızlı: 2 canda +%5, 1 canda +%10 (PencilHeight.speedPerHit).
 
 - Bölüm başına en fazla 3 düşman (LevelDifficulty.MaxEnemies). Level_02/03 düşmanları Enemies grubuna alındı. Giant Eraser: hız 0.675, menzil x0.8, dönüş 120°/sn. Menzil gerçek değeri sahnede 1.4 (daha önce sahnede 2 kalmıştı: serialize alanların default'unu değiştirmek sahnedeki değeri değiştirmez).
+
+- 2026-11-30: 20 skin için ChatGPT temiz görselleri hazır (worktree `reports/skin-concepts/clean/`, commitlenmez). 3D (Meshy, limbleriyle + rig, ~40 kredi/skin) Kaan isteğiyle beklemede; önerilen başlangıç 2 skin pilot (01 dolma kalem + 16 korsan).
+- 2026-12-01: Paket 1 (01-05) Meshy ile üretildi: image-to-3D meshy-7.1 + meshy-7 doku, remesh ~10k, A-pose, image_enhancement kapalı; rig (1 m) + koşu. 175 kredi (bakiye 881). Dosyalar worktree `reports/skin-concepts/meshy/` (görev id leri tasks.json'da, rigged/ altında fbx/glb). Unity importu bekliyor (proje kapalıydı); gövde mevcut kahraman gibi sabit kalacak, yalnız kol-bacak animasyonu.
