@@ -20,6 +20,9 @@ MonoBehaviour:
     color: {r: 0, g: 0.286, b: 1, a: 1}
     preview: {fileID: 21300000, guid: cfe3c38f6a2fb40be96140b5061fc59e, type: 3}
     pencilTexture: {fileID: 2800000, guid: 2f7280a57fca949788350f0ca2dc0339, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
   - id: crimson
     displayName: Crimson
     price: 60
@@ -27,6 +30,9 @@ MonoBehaviour:
     color: {r: 0.9, g: 0.15, b: 0.15, a: 1}
     preview: {fileID: 21300000, guid: a611f34205fd14dd189ac8ed30e79123, type: 3}
     pencilTexture: {fileID: 2800000, guid: 236f0aa6a4ddc455c9bb704a95d9b6af, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
   - id: lime
     displayName: Lime
     price: 90
@@ -34,6 +40,9 @@ MonoBehaviour:
     color: {r: 0.45, g: 0.85, b: 0.2, a: 1}
     preview: {fileID: 21300000, guid: 21201743bbe774e809dcfb0491ced4b2, type: 3}
     pencilTexture: {fileID: 2800000, guid: 6b07e3d8891e74bcc8e12ed8ebb83b69, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
   - id: grape
     displayName: Grape
     price: 130
@@ -41,6 +50,9 @@ MonoBehaviour:
     color: {r: 0.58, g: 0.3, b: 0.9, a: 1}
     preview: {fileID: 21300000, guid: 85e63c48e94034966ab0204e64e11f32, type: 3}
     pencilTexture: {fileID: 2800000, guid: abe44d9317ce94cf09161ecc82c2be8a, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
   - id: sunset
     displayName: Sunset
     price: 200
@@ -48,6 +60,9 @@ MonoBehaviour:
     color: {r: 1, g: 0.55, b: 0.1, a: 1}
     preview: {fileID: 21300000, guid: 347bea3c1693f45c0a0217447aa143b5, type: 3}
     pencilTexture: {fileID: 2800000, guid: 13a2898d205d84b519fb60a7aa322bd7, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
   - id: ballpoint
     displayName: Ballpoint
     price: 260
@@ -55,6 +70,29 @@ MonoBehaviour:
     color: {r: 0.1, g: 0.3, b: 0.85, a: 1}
     preview: {fileID: 21300000, guid: dfc29f65c374b4e929818710e12dcc7f, type: 3}
     pencilTexture: {fileID: 2800000, guid: 7fcdd31e6b2e14f92873b5b248cc9aac, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
+  - id: shape_clickpen
+    displayName: Click Pen
+    price: 320
+    rarity: 1
+    color: {r: 0.15, g: 0.4, b: 0.95, a: 1}
+    preview: {fileID: 21300000, guid: c150112d4a1dd42df9e1bffc9efd1f20, type: 3}
+    pencilTexture: {fileID: 2800000, guid: bce4edd357ecb4e03a10b0675305e639, type: 3}
+    heroModel: {fileID: 919132149155446097, guid: 26e5fc5b709bb4e31bcce2584e47328c, type: 3}
+    heroMesh: {fileID: 4300000, guid: 5269605b4d0da458cb87991798bcdf2a, type: 2}
+    heroScale: 1.2
+  - id: shape_mechpencil
+    displayName: Mech Pencil
+    price: 360
+    rarity: 1
+    color: {r: 0.75, g: 0.77, b: 0.8, a: 1}
+    preview: {fileID: 21300000, guid: 78e2ed98cb1224a189297dacb742eea1, type: 3}
+    pencilTexture: {fileID: 2800000, guid: 83266ea58fb044ee492d70f7660160f5, type: 3}
+    heroModel: {fileID: 919132149155446097, guid: d128b46cc5ab74837acc4ec95a097f81, type: 3}
+    heroMesh: {fileID: 4300000, guid: dd716709961a64d95a4ff387d25dee32, type: 2}
+    heroScale: 1.2
   - id: highlighter
     displayName: Highlighter
     price: 400
@@ -62,6 +100,9 @@ MonoBehaviour:
     color: {r: 0.72, g: 1, b: 0.15, a: 1}
     preview: {fileID: 21300000, guid: 1a22a87884a774ab0bf024e611de6c5d, type: 3}
     pencilTexture: {fileID: 2800000, guid: 2e35a7453b8d9449abee94cd010fa647, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
   - id: gold
     displayName: Gold
     price: 500
@@ -69,6 +110,29 @@ MonoBehaviour:
     color: {r: 1, g: 0.82, b: 0.15, a: 1}
     preview: {fileID: 21300000, guid: eccfe81858c304eef8d3b5378b7f8ba3, type: 3}
     pencilTexture: {fileID: 2800000, guid: 7d325bdbcbb8f4c13b37eb8f5d6eb2a7, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
+  - id: shape_quill
+    displayName: Quill
+    price: 650
+    rarity: 2
+    color: {r: 0.2, g: 0.7, b: 0.68, a: 1}
+    preview: {fileID: 21300000, guid: 654e8365ac95b4b4d93d559f3f8691b8, type: 3}
+    pencilTexture: {fileID: 2800000, guid: 335c7f7176ba44e84b7000afa3e39c25, type: 3}
+    heroModel: {fileID: 919132149155446097, guid: ee6e2027999474574950510c6ad1d195, type: 3}
+    heroMesh: {fileID: 4300000, guid: f0de91234a6914f079a86d047304cbda, type: 2}
+    heroScale: 1.2
+  - id: shape_bamboobrush
+    displayName: Bamboo Brush
+    price: 720
+    rarity: 2
+    color: {r: 0.85, g: 0.65, b: 0.3, a: 1}
+    preview: {fileID: 21300000, guid: e36cbd7ccef0d430cb8a3837fa83fece, type: 3}
+    pencilTexture: {fileID: 2800000, guid: b65b4f537a68547e28bf70b227589aca, type: 3}
+    heroModel: {fileID: 919132149155446097, guid: b7da423ac64c34917b05b0764a0a1d4a, type: 3}
+    heroMesh: {fileID: 4300000, guid: 5cd371c420a7d4b0a943ee578ebb2a8c, type: 2}
+    heroScale: 1.2
   - id: fountain
     displayName: Fountain Pen
     price: 900
@@ -76,3 +140,16 @@ MonoBehaviour:
     color: {r: 0.95, g: 0.75, b: 0.25, a: 1}
     preview: {fileID: 21300000, guid: 9b5c28018374d4d2994425e384fc5345, type: 3}
     pencilTexture: {fileID: 2800000, guid: 975819bb7781e4873bee6918a81c2b78, type: 3}
+    heroModel: {fileID: 0}
+    heroMesh: {fileID: 0}
+    heroScale: 1
+  - id: shape_fountainpen
+    displayName: Gold Nib
+    price: 1200
+    rarity: 3
+    color: {r: 0.95, g: 0.72, b: 0.2, a: 1}
+    preview: {fileID: 21300000, guid: 9afbc8516f4334146930267ff1bc7d08, type: 3}
+    pencilTexture: {fileID: 2800000, guid: f8a2d379c72e84ca2a22568b1ed8f4e6, type: 3}
+    heroModel: {fileID: 919132149155446097, guid: a6623c75ab54e46c0905418602199ff7, type: 3}
+    heroMesh: {fileID: 4300000, guid: 6365c4dc85b5741698382b068d76ef01, type: 2}
+    heroScale: 1.2

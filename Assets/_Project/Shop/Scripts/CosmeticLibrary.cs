@@ -25,8 +25,16 @@ namespace DrawRush.Shop
         [Tooltip("Shop preview: a render of the actual character in this colour. Optional — the " +
                  "cell falls back to a tinted silhouette if unset.")]
         public Sprite preview;
-        [Tooltip("Colouring of the pencil hero for this skin (same UVs as the default pencil).")]
+        [Tooltip("Colouring of the pencil hero for this skin: same UVs as the default pencil, or the " +
+                 "UVs of heroModel when that is set.")]
         public Texture2D pencilTexture;
+        [Tooltip("Optional own body (a rigged model with the hero's bone names, e.g. a Meshy rig). " +
+                 "Empty = the default pencil body, just recoloured.")]
+        public GameObject heroModel;
+        [Tooltip("Optional mesh for heroModel's renderer, e.g. its rigid bake (SkinBodyBaker).")]
+        public Mesh heroMesh;
+        [Tooltip("Size of heroModel relative to the default pencil's model.")]
+        public float heroScale = 1f;
     }
 
     /// <summary>
